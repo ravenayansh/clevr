@@ -1,5 +1,5 @@
 /* Paste the values from Firebase: Project settings > General > Your apps.
-   These are safe to be public. Never put your Anthropic key in this file. */
+   These are safe to be public. Never put your Groq key in this file. */
 const clevrConfig = {
   apiKey: "PASTE_API_KEY",
   authDomain: "PASTE_AUTH_DOMAIN",

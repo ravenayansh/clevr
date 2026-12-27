@@ -1,6 +1,6 @@
-// Runs on the server. Your Anthropic key stays here, in the ANTHROPIC_API_KEY setting.
+// Runs on the server. Your Groq key stays here, in the GROQ_API_KEY setting.
 const config = require("../config.js");
-const MODEL = "claude-haiku-5-5";
+const MODEL = "openai/gpt-oss-120b";
 const LEVELS = {
   simple: "a curious 10-year-old: short sentences, no jargon",
   school: "a high-school student preparing for an exam: accurate terms, and formulas in plain text where relevant",
@@ -31,27 +31,30 @@ async function countOne(token, uid) {
   return r.status === 403 ? "limit" : "error";
 }
 
-async function claude(messages, max_tokens) {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+async function askAI(messages, max, json) {
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: MODEL, max_tokens, system: SAFE, messages })
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+    body: JSON.stringify({ model: MODEL, max_completion_tokens: max, reasoning_effort: "low", messages: [{ role: "system", content: SAFE }, ...messages], ...(json && { response_format: { type: "json_object" } }) })
   });
-  if (!r.ok) { console.error("Anthropic error", r.status, await r.text()); throw new Error("ai"); }
-  return (await r.json()).content.filter(b => b.type === "text").map(b => b.text).join("");
+  if (r.status === 429) throw Object.assign(new Error("busy"), { busy: true });
+  if (!r.ok) { console.error("Groq error", r.status, await r.text()); throw new Error("ai"); }
+  const out = (await r.json()).choices[0].message.content;
+  if (!out) throw new Error("empty answer");
+  return out;
 }
 
 module.exports = async (req, res) => {
   const fail = (status, code) => res.status(status).json({ error: code });
   if (req.method !== "POST") return fail(405, "method");
-  if (!process.env.ANTHROPIC_API_KEY) return fail(500, "setup");
+  if (!process.env.GROQ_API_KEY) return fail(500, "setup");
   try {
     const b = req.body || {}, level = LEVELS[b.level] || LEVELS.school, lang = LANGS.includes(b.lang) ? b.lang : "English";
     let messages, max;
     if (b.kind === "explain") {
       const topic = text(b.topic, 300);
       if (!topic) return fail(400, "input");
-      max = 5000;
+      max = 4000;
       messages = [{ role: "user", content: `Explain the topic below for ${level}. Write all values in ${lang}. If the topic is ambiguous, choose the usual academic meaning and say so in the summary.
 Topic: ${JSON.stringify(topic)}
 Return only JSON, plain text values without markdown:
@@ -72,8 +75,8 @@ Give 3 to 5 terms and 4 quiz questions. answer is the zero-based index of the on
     const count = await countOne(token, user.localId);
     if (count !== "ok") return fail(count === "limit" ? 429 : 502, count);
 
-    const out = await claude(messages, max);
+    const out = await askAI(messages, max, b.kind === "explain");
     if (b.kind === "follow") return res.status(200).json({ text: out });
     res.status(200).json({ lesson: JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)) });
-  } catch (e) { console.error(e); fail(502, "ai"); }
+  } catch (e) { if (e.busy) return fail(503, "busy"); console.error(e); fail(502, "ai"); }
 };

@@ -176,7 +176,7 @@ try{past=JSON.parse(localStorage.getItem("topics")||"[]").filter(valid)}catch{pa
 const VIEWS=["load","auth","pick","home","wait","lesson","friends","dm","profile"];
 const stat=(t,ok)=>{$("stat").textContent=t||"";$("stat").className=ok?"ok":""};
 function view(v){for(const i of VIEWS)$(i).hidden=i!==v;$("links").hidden=!mine||v==="wait";if(v!=="dm"&&stopChat){stopChat();stopChat=openPair=null}scrollTo(0,0)}
-const MSG={signin:"Please sign in again.",verify:"Confirm your email first. Open the link we emailed you (check spam), then try again.",limit:"You’ve used today’s 20 answers. Come back tomorrow.",setup:"The AI key isn’t set up yet.",
+const MSG={signin:"Please sign in again.",verify:"Confirm your email first. Open the link we emailed you (check spam), then try again.",limit:"You’ve used today’s 20 answers. Come back tomorrow.",busy:"Clevr has used its free answers for now. Try again in a minute. If it still doesn’t work, try tomorrow.",setup:"The AI key isn’t set up yet.",
 "auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/invalid-credential":"That email or password isn’t right.","auth/wrong-password":"That password isn’t right.","auth/weak-password":"Use at least 8 characters.","auth/password-does-not-meet-requirements":"Use a longer password with a mix of characters.","auth/invalid-email":"Check the email address.","auth/too-many-requests":"Too many tries. Wait a few minutes.","auth/network-request-failed":"Check your internet connection."};
 const why=e=>MSG[e&&e.code]||"That didn’t work. Check your connection and try again.";
 /* runs a form or button action, shows errors, and blocks double taps */
