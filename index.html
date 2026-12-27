@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clevr</title>
+<meta name="description" content="Clevr explains any topic in simple steps, then quizzes you on it.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#121212" media="(prefers-color-scheme:dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--card:var(--bg);--ink:light-dark(#111,#f2f2f2);--soft:light-dark(#666,#a3a3a3);--line:light-dark(#e4e4e4,#333);--deep:var(--ink);--on:var(--bg);--hot:light-dark(#c4320a,#ff9270);--ok:light-dark(#0b7350,#6fd6b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+h1,h2,h3,p,ol,dl,dd{margin:0;padding:0}h1,h2,h3{line-height:1.12;font-weight:600;text-wrap:balance}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:14px}button{cursor:pointer;background:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:640px;margin:auto;padding:0 max(16px,4vw)}
+.pri{background:var(--deep);color:var(--on);font-weight:600;padding:0 22px}.pri:disabled{opacity:.55;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+nav{display:flex;justify-content:space-between;align-items:center;min-height:68px}
+nav b{font-size:26px;font-weight:700;letter-spacing:-.03em}
+nav button{background:var(--card);font-weight:500;font-size:15px;padding:0 16px}
+#home{padding-bottom:48px}#home h1{font-size:clamp(34px,8vw,48px);text-align:center;margin:6px 0 20px}
+#ask{background:var(--card);border-radius:26px;padding:22px 18px 18px;position:relative;display:grid;gap:16px}
+.field{display:flex;gap:8px;background:var(--bg);border-radius:18px;padding:6px}
+.field input{flex:1;background:none;padding:0 12px;font-size:18px;outline-offset:-2px}
+.field input::placeholder{color:var(--soft);opacity:1}
+.lv{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lv label{position:relative;cursor:pointer}.lv input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.lv span{display:grid;place-items:center;min-height:46px;border-radius:14px;border:2px solid var(--line);font-size:15px;font-weight:500;text-align:center}
+.lv input:checked+span{background:var(--sun);border-color:var(--sun)}.lv input:focus-visible+span{outline:3px solid var(--hot)}
+.lang{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--soft)}
+.lang select{background:var(--card);border:2px solid var(--line);padding:0 10px;font-size:16px;color:var(--ink);flex:0 1 200px}
+h3.sm{font-size:16px;margin:26px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:2px solid var(--deep);padding:4px 16px;font-size:15px;font-weight:500;text-align:start;border-radius:22px}
+.err{color:var(--hot);font-weight:500}.err:empty{display:none}
+#wait{text-align:center;padding:9vh 0}#wait h2{font-size:28px;margin-bottom:8px}#wait p{margin-bottom:22px}
+
+#lesson{padding-bottom:48px}#title{font-size:clamp(32px,7vw,44px);margin:8px 0 18px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-radius:18px;padding:5px;margin-bottom:14px;position:sticky;top:8px;z-index:2}
+.tabs button{font-weight:600}.tabs [aria-selected=true]{background:var(--deep);color:var(--on)}
+.card{background:var(--card);border-radius:24px;padding:22px 20px;margin-bottom:12px}.card h2{font-size:21px;margin-bottom:12px}
+.lead{font-size:20px;line-height:1.45;font-weight:500}
+.sun{background:var(--sun)}
+#steps{list-style:none;counter-reset:s}#steps li{counter-increment:s;position:relative;padding:3px 0 20px 48px}#steps li:last-child{padding-bottom:0}
+#steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--deep);color:var(--on);display:grid;place-items:center;font-size:15px;font-weight:600;z-index:1}
+#steps li:not(:last-child)::after{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+#terms{display:grid;gap:14px}dt{font-weight:600}dd{color:var(--soft)}
+.wide{width:100%;min-height:54px}
+.bar{height:10px;border-radius:5px;background:var(--line);margin:0 0 18px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);border-radius:5px;transition:width .3s}
+#quiz h2{font-size:23px;margin-bottom:18px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:start;border:2px solid var(--line);padding:12px 16px;margin-bottom:10px;min-height:56px}
+.opt:disabled{cursor:default;color:inherit}.opt.yes{border-color:var(--ok)}.opt.no{border-color:var(--hot)}.opt em{font-style:normal;font-weight:600;font-size:14px;color:var(--hot);flex:none}.opt.yes em{color:var(--ok)}
+.why{margin:6px 0 18px}.end{text-align:center}.end p{margin-bottom:18px}
+#chat{display:grid;gap:10px;margin-bottom:14px}#chat p{white-space:pre-wrap;background:var(--card);border-radius:20px 20px 20px 6px;padding:12px 16px;justify-self:start;max-width:88%}
+#chat .me{background:var(--deep);color:var(--on);border-radius:20px 20px 6px 20px;justify-self:end}
+#more{background:var(--card);border-radius:20px;padding:6px;display:flex;gap:8px;margin-top:14px}#more input{flex:1;background:none;padding:0 12px;outline-offset:-2px}#more input::placeholder{color:var(--soft);opacity:1}
+
+nav b{font-size:20px;font-weight:600;letter-spacing:-.01em}nav button{padding:0;color:var(--soft)}
+h1,h2,h3{font-weight:500}button,input,select{border-radius:8px}
+#home{padding-top:14vh}#home h1{text-align:start;font-size:clamp(30px,7vw,40px);margin:0 0 24px}
+#ask{padding:0;border-radius:0;gap:20px}
+.field{background:none;border-bottom:1.5px solid var(--ink);border-radius:0;padding:0 0 8px}.field input{padding:0;font-size:20px}
+.lv{display:flex;gap:22px}.lv span{border:0;border-radius:0;font-weight:400;color:var(--soft);min-height:44px}
+.lv input:checked+span{background:none;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:7px}
+.lang{justify-content:start}.lang select{border:0;padding:0;flex:0 1 auto}
+h3.sm{font-weight:400;font-size:15px;color:var(--soft);margin:36px 0 2px}
+.chips{gap:0 22px}.chips button{border:0;border-radius:0;padding:0;font-weight:400;font-size:16px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}
+#wait{text-align:start;padding:14vh 0}#wait h2{font-size:30px}#wait p{color:var(--soft)}
+#title{font-size:clamp(30px,7vw,40px);margin:20px 0 14px;outline:0}
+.tabs{display:flex;gap:26px;border-radius:0;padding:0;top:0;border-bottom:1px solid var(--line);margin-bottom:28px}
+.tabs button{font-weight:400;color:var(--soft);border-radius:0;padding:0;min-height:48px}
+.tabs [aria-selected=true]{background:none;color:var(--ink);font-weight:500;box-shadow:inset 0 -2px var(--ink)}
+.card{border-radius:0;padding:0;margin-bottom:38px}.card h2{font-size:18px}.lead{font-weight:400}
+#steps li{padding:0 0 14px 28px}#steps li::before{background:none;color:var(--soft);width:auto;height:auto;font-size:inherit;font-weight:400}#steps li:not(:last-child)::after{display:none}
+.bar{height:2px}.bar i{background:var(--ink)}#quiz h2{font-size:22px}#quiz>p:first-child{color:var(--soft);font-size:15px;margin-bottom:8px}
+.opt{border-width:1px}.end{text-align:start}#quiz .end h2{font-size:34px;margin-bottom:8px}
+#chat{gap:16px}#chat p,#chat .me{background:none;color:var(--ink);padding:0;border-radius:0;justify-self:start;max-width:none}#chat .me{font-weight:600}
+button{transition:transform .18s ease-out,box-shadow .18s ease-out,text-shadow .18s ease-out}
+button.hov:not(:disabled),button:not(:disabled):active{transform:scale(1.12)}
+.pri.hov:not(:disabled),.pri:not(:disabled):active{box-shadow:0 0 30px 8px light-dark(#3d82ff,#6aa4ff)}
+.opt.hov:not(:disabled),.opt:not(:disabled):active{box-shadow:0 0 24px 4px light-dark(#3d82ffb3,#6aa4ffb3);border-color:light-dark(#3d82ff,#6aa4ff)}
+.wide.hov:not(:disabled),.opt.hov:not(:disabled),.wide:not(:disabled):active,.opt:not(:disabled):active{transform:scale(1.04)}
+nav button.hov,.tabs button.hov,.chips button.hov,.txt.hov{color:light-dark(#1557d6,#a9c9ff);text-shadow:0 0 12px light-dark(#3d82ff,#8fbaff)}
+nav div{display:flex;gap:22px}
+#friends{padding-bottom:48px}#friends h1{font-size:clamp(30px,7vw,40px);margin:20px 0 14px}
+#fstat:empty{display:none}#fstat{margin-bottom:16px}.note{color:var(--soft);font-size:15px}
+#prof{display:grid;gap:20px;margin-top:20px}#prof label{display:grid;font-size:15px;color:var(--soft)}
+#prof input{background:none;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:20px;color:var(--ink);width:100%}
+.row{display:flex;gap:22px;align-items:center;flex-wrap:wrap}.txt{padding:0;color:var(--soft);font-size:15px}
+#who{list-style:none;margin:0;padding:0 0 14px;border-bottom:1px solid var(--line)}#who li{padding:3px 0}#who span{color:var(--soft)}
+#log{max-height:48vh;overflow-y:auto;padding:16px 0}.msg{margin-bottom:14px}.msg p{white-space:pre-wrap}
+.msg div{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--soft)}.msg b{color:var(--ink);font-weight:600}.msg .txt{font-size:14px;margin-inline-start:auto;padding:0 8px}
+#msgf{display:flex;gap:8px;border-bottom:1.5px solid var(--ink);padding-bottom:8px;margin-bottom:14px}#msgf input{flex:1;background:none}#msgf input::placeholder,#prof input::placeholder{color:var(--soft);opacity:1}
+#more{border-radius:0;padding:0 0 8px;border-bottom:1.5px solid var(--ink)}#more input{padding:0}
+
+.form{display:grid;gap:20px;margin-top:20px}.form label:not(.tick){display:grid;font-size:15px;color:var(--soft)}
+.form input:not([type=checkbox]){background:none;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:20px;color:var(--ink);width:100%}
+.tick{display:flex;gap:12px;align-items:center;font-size:15px}.tick input{width:22px;min-height:22px;flex:none;accent-color:var(--ink)}
+.page{padding-bottom:48px}.page h1{font-size:clamp(30px,7vw,40px);margin:20px 0 14px}
+#stat{color:var(--hot);margin:0 0 14px}#stat:empty{display:none}#stat.ok{color:var(--ok)}
+.item{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}.item p{flex:1 1 140px}.item span{color:var(--soft)}
+.add{display:flex;gap:8px;border-bottom:1.5px solid var(--ink);padding-bottom:8px}.add input{flex:1;background:none}
+</style>
+</head>
+<body><div class="wrap">
+<nav><b>Clevr</b><div id="links" hidden><button id="n-home">Learn</button><button id="n-friends">Friends</button><button id="n-profile">Profile</button></div></nav>
+<main>
+<p id="stat" role="status"></p>
+<div id="load" class="page"><p class="note">Opening Clevr…</p></div>
+<div id="auth" class="page" hidden><h1 id="ah">Create your account</h1>
+<form class="form" id="authf"><label for="email">Email<input id="email" type="email" autocomplete="email" required></label>
+<label for="pw">Password<input id="pw" type="password" minlength="8" autocomplete="new-password" required></label>
+<label class="tick" id="agebox"><input id="age" type="checkbox"><span>I’m 13 or older, and if I’m under 18 a parent says it’s OK.</span></label>
+<div class="row"><button class="pri" id="agoo">Create account</button><button type="button" class="txt" id="swap">I already have an account</button><button type="button" class="txt" id="forgot" hidden>Forgot password</button></div>
+<p class="note">Read how Clevr uses your data in the <a href="privacy.html" style="color:inherit">privacy page</a>.</p></form></div>
+<div id="pick" class="page" hidden><h1>Pick a username</h1><form class="form" id="pickf"><label for="uname">Username<input id="uname" maxlength="20" autocomplete="off" autocapitalize="none" required></label><p class="note">3 to 20 letters, numbers or underscores. Friends use it to find you. You can’t change it later, so don’t use your full name.</p><div class="row"><button class="pri">Continue</button></div></form></div>
+<div id="home">
+<h1>What’s confusing you?</h1>
+<form id="ask">
+<div class="field"><input id="topic" aria-label="Topic or question" maxlength="300" autocomplete="off" placeholder="Type any topic" required><button class="pri" id="go">Explain</button></div>
+<p class="err" id="err" role="alert"></p>
+<fieldset class="lv" id="level" aria-label="Level"><label><input type="radio" name="lv" id="lv-simple" value="simple"><span>Simple</span></label><label><input type="radio" name="lv" id="lv-school" value="school" checked><span>School</span></label><label><input type="radio" name="lv" id="lv-deep" value="deep"><span>College</span></label></fieldset>
+<label class="lang">Explain in<select id="lang"><option>English</option><option>Hindi</option><option value="Hinglish (Hindi in English letters)">Hinglish</option><option>Bengali</option><option>Tamil</option><option>Telugu</option><option>Marathi</option></select></label>
+</form>
+<div id="pastbox" hidden><h3 class="sm">Your topics</h3><div class="chips" id="past"></div></div>
+<p class="note" id="ios" hidden>To install Clevr, open it in Safari, tap Share, then Add to Home Screen.</p><button class="txt" id="install" hidden>Install Clevr on this phone</button>
+<h3 class="sm">Try one</h3><div class="chips" id="ideas"></div>
+</div>
+<div id="wait" hidden role="status"><h2 id="wt"></h2><p>This can take up to a minute.</p><button class="pri" id="stop">Cancel</button></div>
+<div id="lesson" hidden>
+<h1 id="title" tabindex="-1"></h1>
+<div class="tabs" role="tablist"><button role="tab" id="t-learn">Learn</button><button role="tab" id="t-quiz">Quiz</button><button role="tab" id="t-ask">Ask</button></div>
+<div id="p-learn" role="tabpanel" aria-labelledby="t-learn">
+<div class="card"><p class="lead" id="lead"></p></div>
+<div class="card"><h2>Step by step</h2><ol id="steps"></ol></div>
+<div class="card sun"><h2>Picture this</h2><p id="example"></p></div>
+<div class="card"><h2>Words to know</h2><dl id="terms"></dl></div>
+<div class="card"><h2>Don’t get caught out</h2><p id="mistake"></p></div>
+<button class="pri wide" id="toquiz">Quiz me on this</button></div>
+<div id="p-quiz" role="tabpanel" aria-labelledby="t-quiz"><div class="card" id="quiz"></div></div>
+<div id="p-ask" role="tabpanel" aria-labelledby="t-ask"><div id="chat" aria-live="polite"></div><div class="chips" id="quick"></div>
+<form id="more"><input id="fq" aria-label="Ask about this topic" maxlength="500" autocomplete="off" placeholder="Ask anything about this" required><button class="pri" id="fgo">Ask</button></form></div>
+</div>
+<div id="friends" class="page" hidden><h1>Friends</h1>
+<form class="add" id="addf"><input id="fname" aria-label="Friend’s username" placeholder="Friend’s username" maxlength="20" autocomplete="off" autocapitalize="none" required><button class="pri">Add</button></form><div id="flist"></div></div>
+<div id="dm" class="page" hidden><h1 id="dmname"></h1><div class="row"><button class="txt" id="dmback">All friends</button><button class="txt" id="dmremove">Remove friend</button><button class="txt" id="dmblock">Block</button></div>
+<div id="log" tabindex="0" aria-label="Messages" aria-live="polite"></div><form id="msgf"><input id="msg" aria-label="Message" maxlength="500" autocomplete="off" placeholder="Message" required><button class="pri" id="msend">Send</button></form></div>
+<div id="profile" class="page" hidden><h1 id="myname"></h1>
+<form class="form" id="biof"><label for="bio">What you’re studying<input id="bio" maxlength="60" autocomplete="off"></label><div class="row"><button class="pri">Save</button><button type="button" class="txt" id="out">Sign out</button></div></form>
+<h3 class="sm">Delete my account</h3><p class="note">This removes your login, profile, friends and messages for good.</p>
+<form class="form" id="delf"><label for="delpw">Enter your password to confirm<input id="delpw" type="password" autocomplete="current-password" required></label><div class="row"><button class="txt">Delete my account</button></div></form>
+<p class="note" style="margin-top:28px"><a href="privacy.html" style="color:inherit">Privacy</a></p></div>
+</main></div>
+<script src="config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,deleteUser,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,getDocs,collection,query,where,orderBy,limit,onSnapshot,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+const btn=(x,f,c)=>{const b=el("button",x,c);b.type="button";b.onclick=f;return b};
+const demo={title:"Photosynthesis",summary:"Plants use sunlight to turn water and carbon dioxide into sugar, which is their food. Oxygen is released along the way.",
+steps:["Roots take in water, and tiny holes in the leaves called stomata let in carbon dioxide.","Chlorophyll, the green pigment inside chloroplasts, absorbs sunlight.","That energy splits water. The oxygen from the water is released into the air.","The plant uses the captured energy to build glucose from carbon dioxide.","It uses the glucose for energy and growth, or stores it as starch."],
+example:"A leaf is like a kitchen. Water and carbon dioxide are the ingredients, sunlight is the stove, glucose is the meal, and oxygen is the steam going out of the window.",
+terms:[{term:"Chlorophyll",meaning:"The green pigment that absorbs light."},{term:"Stomata",meaning:"Small openings in the leaf where gases pass in and out."},{term:"Glucose",meaning:"The sugar a plant makes as food."}],
+mistake:"Many people think plants only respire at night. Plants respire all day and night. Photosynthesis is the part that needs light.",
+quiz:[{q:"Where does the released oxygen come from?",options:["Carbon dioxide","Water","Soil"],answer:1,why:"Light energy splits water, and that releases oxygen."},{q:"What does chlorophyll do?",options:["Absorbs light","Stores starch","Takes in water"],answer:0,why:"It captures the light energy that drives the process."},{q:"When do plants respire?",options:["Only at night","Only in sunlight","All the time"],answer:2,why:"Cells always need energy, so respiration never stops."}]};
+let cur=null,picks={},qi=0,chat=[],past=[],tab="learn",busy=false,ctl=null,meta={level:"school",lang:"English"};
+let auth,db,user=null,mine=null,pairs=[],names={},stopPairs=null,stopChat=null,openPair=null,signup=true;
+const valid=d=>d&&["title","summary","example","mistake"].every(k=>typeof d[k]==="string")&&Array.isArray(d.steps)&&Array.isArray(d.terms)&&d.terms.every(Boolean)&&Array.isArray(d.quiz)&&d.quiz.length>0&&d.quiz.every(q=>q&&Array.isArray(q.options)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length);
+try{past=JSON.parse(localStorage.getItem("topics")||"[]").filter(valid)}catch{past=[]}
+const VIEWS=["load","auth","pick","home","wait","lesson","friends","dm","profile"];
+const stat=(t,ok)=>{$("stat").textContent=t||"";$("stat").className=ok?"ok":""};
+function view(v){for(const i of VIEWS)$(i).hidden=i!==v;$("links").hidden=!mine||v==="wait";if(v!=="dm"&&stopChat){stopChat();stopChat=openPair=null}scrollTo(0,0)}
+const MSG={signin:"Please sign in again.",verify:"Confirm your email first. Open the link we emailed you (check spam), then try again.",limit:"You’ve used today’s 20 answers. Come back tomorrow.",setup:"The AI key isn’t set up yet.",
+"auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/invalid-credential":"That email or password isn’t right.","auth/wrong-password":"That password isn’t right.","auth/weak-password":"Use at least 8 characters.","auth/password-does-not-meet-requirements":"Use a longer password with a mix of characters.","auth/invalid-email":"Check the email address.","auth/too-many-requests":"Too many tries. Wait a few minutes.","auth/network-request-failed":"Check your internet connection."};
+const why=e=>MSG[e&&e.code]||"That didn’t work. Check your connection and try again.";
+/* runs a form or button action, shows errors, and blocks double taps */
+const act=(b,f)=>async e=>{e?.preventDefault?.();if(b?.disabled)return;stat("");if(b)b.disabled=true;try{await f(e)}catch(x){console.error(x);stat(x.say||why(x))}finally{if(b)b.disabled=false}};
+const say=t=>Object.assign(new Error(t),{say:t});
+const form=(id,f)=>{$(id).onsubmit=act($(id).querySelector(".pri,button"),f)};
+
+/* Lessons */
+const level=()=>document.querySelector("[name=lv]:checked").value;
+function home(){cur=null;view("home");$("pastbox").hidden=!past.length;$("past").replaceChildren(...past.map(d=>btn(d.title,()=>open(d))));
+ $("ideas").replaceChildren(btn("Photosynthesis (sample)",()=>open(demo)),...["Newton’s third law","Compound interest","How memory works"].map(t=>btn(t,()=>{$("topic").value=t;$("ask").requestSubmit()})))}
+function show(t){tab=t;for(const k of["learn","quiz","ask"]){$("p-"+k).hidden=k!==t;$("t-"+k).setAttribute("aria-selected",k===t);$("t-"+k).tabIndex=k===t?0:-1}}
+function go(t){show(t);scrollTo(0,0)}
+["learn","quiz","ask"].forEach((k,i,a)=>{$("t-"+k).onclick=()=>go(k);$("t-"+k).onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(d){const n=a[(i+d)%3];go(n);$("t-"+n).focus()}}});
+function drawQuiz(){const n=cur.quiz.length,box=$("quiz");
+ if(qi>=n){const s=cur.quiz.filter((q,i)=>picks[i]===q.answer).length,w=el("div","","end");
+  
+  w.append(el("h2",`${s} out of ${n}`),el("p",s===n?"You’ve got this one.":"Read the steps once more, then try again."),btn("Try again",()=>{picks={};qi=0;drawQuiz()},"pri wide"));box.replaceChildren(w);return}
+ const q=cur.quiz[qi],done=qi in picks,bar=el("div","","bar"),f=el("i","");f.style.width=(qi+(done?1:0))/n*100+"%";bar.append(f);
+ box.replaceChildren(el("p",`Question ${qi+1} of ${n}`),bar,el("h2",q.q),...q.options.map((o,j)=>{const b=btn("",()=>{picks[qi]=j;drawQuiz();box.querySelector(".pri").focus({preventScroll:true})},"opt");b.append(el("span",o));b.disabled=done;
+  if(done&&j===q.answer){b.classList.add("yes");b.append(el("em","Correct"))}else if(done&&picks[qi]===j){b.classList.add("no");b.append(el("em","Your answer"))}return b}));
+ if(done)box.append(el("p",q.why||"","why"),btn(qi+1<n?"Next question":"See my score",()=>{qi++;drawQuiz()},"pri wide"))}
+function drawChat(){$("chat").replaceChildren(...(chat.length?chat:[{content:"Which part didn’t make sense? Ask me, or tap one of these."}]).map(m=>el("p",m.content,m.role==="user"?"me":"")))}
+function draw(){for(const[k,i]of[["title","title"],["summary","lead"],["example","example"],["mistake","mistake"]])$(i).textContent=cur[k];
+ $("steps").replaceChildren(...cur.steps.map(s=>el("li",s)));
+ $("terms").replaceChildren(...cur.terms.map(t=>{const d=el("div","");d.append(el("dt",t.term),el("dd",t.meaning));return d}));drawQuiz();drawChat()}
+function open(d){cur=d;picks={};qi=0;chat=[];meta=d.meta||{level:level(),lang:$("lang").value};$("err").textContent="";stat("");draw();view("lesson");show("learn")}
+async function ai(body,signal){await user.reload();const token=await user.getIdToken(user.emailVerified&&!ai.fresh);ai.fresh=user.emailVerified;
+ const r=await fetch("/api/ask",{method:"POST",signal,headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:j.error};return j}
+function fail(e){if(e.code==="verify")sendEmailVerification(user).catch(()=>{});return e.say||why(e)}
+$("ask").onsubmit=async e=>{e.preventDefault();const topic=$("topic").value.trim();if(!topic||busy)return;
+ const m={level:level(),lang:$("lang").value},c=ctl=new AbortController();busy=true;stat("");$("err").textContent="";$("wt").textContent=`Working out ${topic}`;view("wait");
+ try{const d=(await ai({kind:"explain",topic,...m},c.signal)).lesson;if(c.signal.aborted)return;
+  if(d&&typeof d.refused==="string")throw{say:d.refused};if(!valid(d))throw{code:"shape"};
+  d.meta=m;past=[d,...past.filter(p=>p.title!==d.title)].slice(0,8);try{localStorage.setItem("topics",JSON.stringify(past))}catch{}
+  $("topic").value="";open(d)
+ }catch(x){if(!c.signal.aborted&&user){home();$("err").textContent=fail(x)}}finally{if(ctl===c)busy=false}};
+$("stop").onclick=()=>{ctl?.abort();ctl=null;busy=false;home()};
+async function follow(q){if(!q||busy)return;const now=cur,old=chat;chat=[...chat,{role:"user",content:q}];drawChat();$("chat").append(el("p","Thinking…"));busy=true;$("fgo").disabled=true;
+ try{const{meta:_,...lesson}=cur,r=await ai({kind:"follow",lesson:JSON.stringify(lesson),chat,...meta});if(cur!==now)return;chat=[...chat,{role:"assistant",content:r.text}];$("fq").value="";drawChat()
+ }catch(x){if(cur===now){chat=old;drawChat();$("chat").append(el("p",fail(x)))}}finally{busy=false;$("fgo").disabled=false}}
+$("more").onsubmit=e=>{e.preventDefault();follow($("fq").value.trim())};
+$("quick").replaceChildren(...["Explain it more simply","Give me another example","Why does this matter?"].map(t=>btn(t,()=>follow(t))));
+$("toquiz").onclick=()=>go("quiz");
+/* Hover by script: some devices with a cursor report none to CSS */
+for(const[t,on]of[["pointerover",1],["pointerout",0]])document.addEventListener(t,e=>{if(e.pointerType==="touch")return;const b=e.target.closest&&e.target.closest("button");if(b)b.classList.toggle("hov",!!on||b.contains(e.relatedTarget))});
+
+/* Accounts */
+function authMode(s){signup=s;stat("");$("ah").textContent=s?"Create your account":"Welcome back";$("agoo").textContent=s?"Create account":"Sign in";$("swap").textContent=s?"I already have an account":"Create an account";$("agebox").hidden=!s;$("forgot").hidden=s;$("pw").autocomplete=s?"new-password":"current-password"}
+$("swap").onclick=()=>authMode(!signup);
+form("authf",async()=>{const m=$("email").value.trim(),p=$("pw").value;
+ if(!signup)await signInWithEmailAndPassword(auth,m,p);
+ else{if(!$("age").checked)throw say("Tick the age box to continue.");const c=await createUserWithEmailAndPassword(auth,m,p);sendEmailVerification(c.user).catch(console.error)}
+ $("pw").value=""});
+$("forgot").onclick=act($("forgot"),async()=>{const m=$("email").value.trim();if(!m)throw say("Type your email first.");await sendPasswordResetEmail(auth,m);stat("If that email has an account, a reset link is on its way.",1)});
+form("pickf",async()=>{const name=$("uname").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9_]{2,19}$/.test(name))throw say("Use 3 to 20 letters, numbers or underscores.");
+ const ref=doc(db,"usernames",name.toLowerCase());if((await getDoc(ref)).exists())throw say("That username is taken. Try another.");
+ const b=writeBatch(db);b.set(ref,{uid:user.uid});b.set(doc(db,"users",user.uid),{name,bio:""});await b.commit();await enter(user);
+ if(!user.emailVerified)stat("Check your email and tap the link we sent, so you can start asking.",1)});
+async function enter(u){const s=await getDoc(doc(db,"users",u.uid));if(user!==u)return;if(!s.exists()){view("pick");return}
+ mine=s.data();$("myname").textContent=mine.name;$("bio").value=mine.bio;
+ stopPairs?.();stopPairs=onSnapshot(query(collection(db,"pairs"),where("members","array-contains",u.uid)),async q=>{pairs=q.docs.map(d=>({id:d.id,...d.data()}));
+  await Promise.all(pairs.map(async p=>{const o=other(p);if(!(o in names)){const n=await getDoc(doc(db,"users",o)).catch(()=>null);if(n)names[o]=n.exists()?n.data():null}}));drawFriends();
+  if(openPair&&pairs.find(p=>p.id===openPair.id)?.state!=="friends")view("friends")},x=>{console.error(x);stat("Couldn’t load your friends.")});
+ home()}
+function leave(){stopPairs?.();stopPairs=null;ctl?.abort();busy=false;user=mine=null;pairs=[];names={};cur=null;$("log").replaceChildren();authMode(false);view("auth")}
+
+/* Friends */
+const other=p=>p.members.find(i=>i!==user.uid),label=i=>names[i]?names[i].name:"Deleted account",pref=p=>doc(db,"pairs",p.id);
+function drawFriends(){if(!user)return;const box=[];const group=(h,list,acts)=>{if(!list.length)return;box.push(el("h3",h,"sm"));for(const p of list){const d=el("div","","item"),o=other(p),t=el("p",label(o));if(names[o]?.bio)t.append(el("span",", "+names[o].bio));d.append(t);for(const[x,f]of acts){const b=btn(x,null,"txt");b.onclick=act(b,()=>f(p));d.append(b)}box.push(d)}};
+ const block=p=>updateDoc(pref(p),{state:"blocked",by:user.uid}),drop=p=>deleteDoc(pref(p));
+ group("Requests",pairs.filter(p=>p.state==="pending"&&p.from!==user.uid),[["Accept",p=>updateDoc(pref(p),{state:"friends"})],["Ignore",drop],["Block",block]]);
+ group("Your friends",pairs.filter(p=>p.state==="friends"),[["Chat",p=>openChat(p)]]);
+ group("Waiting for a reply",pairs.filter(p=>p.state==="pending"&&p.from===user.uid),[["Cancel",drop]]);
+ group("Blocked",pairs.filter(p=>p.state==="blocked"&&p.by===user.uid),[["Unblock",drop]]);
+ $("flist").replaceChildren(...(box.length?box:[el("p","No friends yet. Ask a friend for their Clevr username and add it above.","note")]))}
+form("addf",async()=>{const s=await getDoc(doc(db,"usernames",$("fname").value.trim().replace(/^@/,"").toLowerCase().replace(/[^a-z0-9_]/g,"")||"0"));
+ if(!s.exists())throw say("No one has that username.");const o=s.data().uid;if(o===user.uid)throw say("That’s you.");
+ const members=[user.uid,o].sort(),id=members.join("_");if(pairs.some(p=>p.id===id))throw say("They’re already in your list.");
+ try{await setDoc(doc(db,"pairs",id),{members,from:user.uid,state:"pending"})}catch(x){if(x.code==="permission-denied")throw say("You can’t add this person.");throw x}
+ $("fname").value="";stat("Request sent.",1)});
+let sureDel=null;
+function openChat(p){view("dm");openPair=p;const o=other(p);$("dmname").textContent=label(o);$("log").replaceChildren(el("p","Loading…","note"));$("dmblock").textContent="Block";$("dmremove").textContent="Remove friend";sureDel=null;
+ stopChat=onSnapshot(query(collection(db,"pairs",p.id,"messages"),orderBy("at","desc"),limit(100)),q=>{const log=$("log"),stick=log.scrollHeight-log.scrollTop-log.clientHeight<60||log.childElementCount<2;
+  const all=q.docs.map(d=>({ref:d.ref,...d.data({serverTimestamps:"estimate"})})).reverse();
+  log.replaceChildren(...(all.length?all.map(m=>{const me=m.uid===user.uid,d=el("div","","msg"),t=el("div","");t.append(el("b",me?"You":label(o)),el("span",m.at?.toDate().toLocaleString([],{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})||""));
+   const b=btn(me?"Delete":"Report",null,"txt");b.onclick=act(b,async()=>{if(me)return deleteDoc(m.ref);await addDoc(collection(db,"reports"),{by:user.uid,about:o,pair:p.id,text:m.t,at:serverTimestamp()});stat("Report sent. You can also block this person.",1)});t.append(b);d.append(t,el("p",m.t));return d}):[el("p","No messages yet. Say hi.","note")]));
+  if(stick)log.scrollTop=log.scrollHeight},x=>{console.error(x);stat("This chat isn’t available.")})}
+form("msgf",async()=>{const t=$("msg").value.trim();if(!t||!openPair)return;await addDoc(collection(db,"pairs",openPair.id,"messages"),{uid:user.uid,t,at:serverTimestamp()});$("msg").value="";$("log").scrollTop=$("log").scrollHeight});
+const twice=(id,f)=>{$(id).onclick=act($(id),async()=>{if(sureDel!==id){sureDel=id;$(id).textContent="Tap again to confirm";return}await f(openPair)})};
+twice("dmblock",p=>updateDoc(pref(p),{state:"blocked",by:user.uid}));twice("dmremove",p=>deleteDoc(pref(p)));
+$("dmback").onclick=()=>view("friends");
+
+/* Profile */
+form("biof",async()=>{mine={name:mine.name,bio:$("bio").value.trim()};await setDoc(doc(db,"users",user.uid),mine);stat("Saved.",1)});
+$("out").onclick=act($("out"),()=>signOut(auth));
+form("delf",async()=>{const u=user;await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$("delpw").value));$("delpw").value="";
+ for(const p of[...pairs]){for(;;){const q=await getDocs(query(collection(db,"pairs",p.id,"messages"),where("uid","==",u.uid),limit(400)));if(q.empty)break;const b=writeBatch(db);q.docs.forEach(d=>b.delete(d.ref));await b.commit()}
+  if(p.state!=="blocked"||p.by===u.uid)await deleteDoc(pref(p))}
+ const b=writeBatch(db);b.delete(doc(db,"users",u.uid));b.delete(doc(db,"usernames",mine.name.toLowerCase()));await b.commit();
+ try{localStorage.removeItem("topics")}catch{}past=[];await deleteUser(u);stat("Your account is deleted.",1)});
+$("n-home").onclick=()=>{stat("");home()};$("n-friends").onclick=()=>{stat("");view("friends")};$("n-profile").onclick=()=>{stat("");view("profile")};
+
+/* Install and start */
+let ask=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;$("install").hidden=false});
+$("install").onclick=()=>{ask?.prompt();ask=null;$("install").hidden=true};
+if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)$("ios").hidden=false;
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(console.error);
+if(clevrConfig.apiKey.startsWith("PASTE")){$("load").hidden=true;stat("Clevr isn’t set up yet. Add your Firebase details to config.js.")}
+else{const app=initializeApp(clevrConfig);auth=getAuth(app);db=getFirestore(app);
+ onAuthStateChanged(auth,async u=>{if(!u)return leave();user=u;view("load");try{await enter(u)}catch(x){console.error(x);stat("Couldn’t open your account. Check your connection, then reload.")}})}
+</script>
+</body></html>

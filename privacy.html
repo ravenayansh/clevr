@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clevr privacy</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.6 system-ui,sans-serif;max-width:640px;margin:auto;padding:24px 16px 48px}h1,h2{font-weight:500;line-height:1.2}h2{font-size:19px;margin-top:28px}a{color:inherit}</style></head><body>
+<p><a href="/">Back to Clevr</a></p><h1>Privacy</h1>
+<h2>What Clevr stores</h2><p>Your email address, username, what you say you’re studying, your friends list, your messages, any reports you send, and how many AI answers you used each day. Google Firebase stores this and handles your password. Clevr’s owner never sees your password.</p>
+<h2>What is sent to the AI</h2><p>The topics and questions you type, with the lesson you’re asking about, go to Anthropic’s Claude to write the answer. Your email, username and chats with friends are not sent. Don’t type personal details into a topic.</p>
+<h2>Who can see what</h2><p>Any signed-in person who knows your username can see it and what you’re studying. Your messages can be read by the friend you sent them to. Chats are not end-to-end encrypted, so Clevr’s owner could technically read them, for example when looking into a report.</p>
+<h2>On your device</h2><p>Your recent lessons are saved only in your own browser.</p>
+<h2>Deleting your data</h2><p>Open Profile and choose Delete my account. This removes your login, profile, friends list and the messages you sent. Reports and daily answer counts may stay. A block that someone else placed also stays.</p>
+<h2>Age</h2><p>Clevr is for people aged 13 and over. If you’re under 18, ask a parent or guardian before you use it.</p>
+<h2>Contact</h2><p id="c"></p>
+<script src="config.js"></script><script>document.getElementById("c").textContent=clevrConfig.contactEmail.startsWith("PASTE")?"Contact address not set yet.":clevrConfig.contactEmail</script>
+</body></html>

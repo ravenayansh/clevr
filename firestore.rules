@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function pair(id) { return get(/databases/$(db)/documents/pairs/$(id)).data; }
+
+    // Public profile. The username is claimed in the same write and can't change.
+    match /users/{uid} {
+      allow get: if signedIn();
+      allow create: if signedIn() && uid == me() && profileOk()
+        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.name.lower())).data.uid == me();
+      allow update: if signedIn() && uid == me() && profileOk()
+        && request.resource.data.name == resource.data.name;
+      allow delete: if signedIn() && uid == me();
+      function profileOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'bio']) && d.name is string
+          && d.name.matches('^[A-Za-z0-9][A-Za-z0-9_]{2,19}$')
+          && d.bio is string && d.bio.size() <= 60;
+      }
+    }
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && getAfter(/databases/$(db)/documents/users/$(me())).data.name.lower() == name;
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // One document for each two people: pending, friends or blocked.
+    match /pairs/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+      allow create: if signedIn() && newPairOk();
+      allow update: if signedIn() && me() in resource.data.members && (accepting() || blocking());
+      allow delete: if signedIn() && me() in resource.data.members
+        && (resource.data.state != 'blocked' || resource.data.by == me());
+      function newPairOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['members', 'from', 'state']) && d.members.size() == 2
+          && d.members[0] < d.members[1] && id == d.members[0] + '_' + d.members[1]
+          && me() in d.members && d.from == me() && d.state == 'pending'
+          && exists(/databases/$(db)/documents/users/$(d.members[0]))
+          && exists(/databases/$(db)/documents/users/$(d.members[1]));
+      }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function accepting() {
+        return resource.data.state == 'pending' && resource.data.from != me()
+          && request.resource.data.state == 'friends' && changed().hasOnly(['state']);
+      }
+      function blocking() {
+        return resource.data.state != 'blocked' && request.resource.data.state == 'blocked'
+          && request.resource.data.by == me() && changed().hasOnly(['state', 'by']);
+      }
+
+      match /messages/{mid} {
+        allow read: if signedIn() && me() in pair(id).members;
+        allow create: if signedIn() && me() in pair(id).members && pair(id).state == 'friends'
+          && request.resource.data.keys().hasOnly(['uid', 't', 'at'])
+          && request.resource.data.uid == me() && request.resource.data.at == request.time
+          && request.resource.data.t is string
+          && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 500;
+        allow delete: if signedIn() && resource.data.uid == me();
+      }
+    }
+
+    // Reports can be sent, but only read by you in the Firebase console.
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['by', 'about', 'pair', 'text', 'at'])
+        && request.resource.data.by == me() && request.resource.data.at == request.time
+        && me() in pair(request.resource.data.pair).members
+        && request.resource.data.about in pair(request.resource.data.pair).members
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+    }
+
+    // Daily AI limit: the count can only go up by one, and stops at 20.
+    match /usage/{id} {
+      function mine() { return signedIn() && id.matches('^' + me() + '_[0-9]{8}$') && request.resource.data.keys().hasOnly(['n']); }
+      allow create: if mine() && request.resource.data.n == 1;
+      allow update: if mine() && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 20;
+    }
+  }
+}
