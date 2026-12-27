@@ -100,6 +100,7 @@ nav div{display:flex;gap:22px}
 
 .form{display:grid;gap:20px;margin-top:20px}.form label:not(.tick){display:grid;font-size:15px;color:var(--soft)}
 .form input:not([type=checkbox]){background:none;border-bottom:1.5px solid var(--ink);border-radius:0;font-size:20px;color:var(--ink);width:100%}
+.pw{position:relative}.form .pw input:not([type=checkbox]){padding-right:76px}.pw .txt{position:absolute;right:0;bottom:2px;min-width:60px}
 .tick{display:flex;gap:12px;align-items:center;font-size:15px}.tick input{width:22px;min-height:22px;flex:none;accent-color:var(--ink)}
 .page{padding-bottom:48px}.page h1{font-size:clamp(30px,7vw,40px);margin:20px 0 14px}
 #stat{color:var(--hot);margin:0 0 14px}#stat:empty{display:none}#stat.ok{color:var(--ok)}
@@ -114,7 +115,7 @@ nav div{display:flex;gap:22px}
 <div id="load" class="page"><p class="note">Opening Clevr…</p></div>
 <div id="auth" class="page" hidden><h1 id="ah">Create your account</h1>
 <form class="form" id="authf"><label for="email">Email<input id="email" type="email" autocomplete="email" required></label>
-<label for="pw">Password<input id="pw" type="password" minlength="8" autocomplete="new-password" required></label>
+<div class="pw"><label for="pw">Password<input id="pw" type="password" minlength="8" autocomplete="new-password" autocapitalize="none" spellcheck="false" required></label><button type="button" class="txt" data-pw="pw" aria-label="Show password">Show</button></div>
 <label class="tick" id="agebox"><input id="age" type="checkbox"><span>I’m 13 or older, and if I’m under 18 a parent says it’s OK.</span></label>
 <div class="row"><button class="pri" id="agoo">Create account</button><button type="button" class="txt" id="swap">I already have an account</button><button type="button" class="txt" id="forgot" hidden>Forgot password</button></div>
 <p class="note">Read how Clevr uses your data in the <a href="privacy.html" style="color:inherit">privacy page</a>.</p></form></div>
@@ -153,7 +154,7 @@ nav div{display:flex;gap:22px}
 <div id="profile" class="page" hidden><h1 id="myname"></h1>
 <form class="form" id="biof"><label for="bio">What you’re studying<input id="bio" maxlength="60" autocomplete="off"></label><div class="row"><button class="pri">Save</button><button type="button" class="txt" id="out">Sign out</button></div></form>
 <h3 class="sm">Delete my account</h3><p class="note">This removes your login, profile, friends and messages for good.</p>
-<form class="form" id="delf"><label for="delpw">Enter your password to confirm<input id="delpw" type="password" autocomplete="current-password" required></label><div class="row"><button class="txt">Delete my account</button></div></form>
+<form class="form" id="delf"><div class="pw"><label for="delpw">Enter your password to confirm<input id="delpw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button type="button" class="txt" data-pw="delpw" aria-label="Show password">Show</button></div><div class="row"><button class="txt">Delete my account</button></div></form>
 <p class="note" style="margin-top:28px"><a href="privacy.html" style="color:inherit">Privacy</a></p></div>
 </main></div>
 <script src="config.js"></script>
@@ -182,7 +183,7 @@ const why=e=>MSG[e&&e.code]||"That didn’t work. Check your connection and try 
 /* runs a form or button action, shows errors, and blocks double taps */
 const act=(b,f)=>async e=>{e?.preventDefault?.();if(b?.disabled)return;stat("");if(b)b.disabled=true;try{await f(e)}catch(x){console.error(x);stat(x.say||why(x))}finally{if(b)b.disabled=false}};
 const say=t=>Object.assign(new Error(t),{say:t});
-const form=(id,f)=>{$(id).onsubmit=act($(id).querySelector(".pri,button"),f)};
+const form=(id,f)=>{$(id).onsubmit=act($(id).querySelector(".pri,.row button"),f)};
 
 /* Lessons */
 const level=()=>document.querySelector("[name=lv]:checked").value;
@@ -226,7 +227,10 @@ $("toquiz").onclick=()=>go("quiz");
 for(const[t,on]of[["pointerover",1],["pointerout",0]])document.addEventListener(t,e=>{if(e.pointerType==="touch")return;const b=e.target.closest&&e.target.closest("button");if(b)b.classList.toggle("hov",!!on||b.contains(e.relatedTarget))});
 
 /* Accounts */
-function authMode(s){signup=s;stat("");$("ah").textContent=s?"Create your account":"Welcome back";$("agoo").textContent=s?"Create account":"Sign in";$("swap").textContent=s?"I already have an account":"Create an account";$("agebox").hidden=!s;$("forgot").hidden=s;$("pw").autocomplete=s?"new-password":"current-password"}
+function showPw(b,on){$(b.dataset.pw).type=on?"text":"password";b.textContent=on?"Hide":"Show";b.setAttribute("aria-label",on?"Hide password":"Show password")}
+const hidePw=()=>document.querySelectorAll("[data-pw]").forEach(b=>showPw(b,false));
+document.querySelectorAll("[data-pw]").forEach(b=>{b.onclick=()=>showPw(b,$(b.dataset.pw).type==="password");b.closest("form").addEventListener("submit",hidePw,true)});
+function authMode(s){hidePw();signup=s;stat("");$("ah").textContent=s?"Create your account":"Welcome back";$("agoo").textContent=s?"Create account":"Sign in";$("swap").textContent=s?"I already have an account":"Create an account";$("agebox").hidden=!s;$("forgot").hidden=s;$("pw").autocomplete=s?"new-password":"current-password"}
 $("swap").onclick=()=>authMode(!signup);
 form("authf",async()=>{const m=$("email").value.trim(),p=$("pw").value;
  if(!signup)await signInWithEmailAndPassword(auth,m,p);
