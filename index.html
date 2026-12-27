@@ -119,6 +119,10 @@ nav div{display:flex;gap:22px}
 <label class="tick" id="agebox"><input id="age" type="checkbox"><span>I’m 13 or older, and if I’m under 18 a parent says it’s OK.</span></label>
 <div class="row"><button class="pri" id="agoo">Create account</button><button type="button" class="txt" id="swap">I already have an account</button><button type="button" class="txt" id="forgot" hidden>Forgot password</button></div>
 <p class="note">Read how Clevr uses your data in the <a href="privacy.html" style="color:inherit">privacy page</a>.</p></form></div>
+<div id="verify" class="page" hidden><h1>Confirm your email</h1>
+<p style="margin-top:20px;overflow-wrap:anywhere">We sent a link to <b id="vmail"></b>. Open that email and tap the link, then come back here.</p>
+<p class="note">Can’t find it? Look in your spam folder. It can take a few minutes.</p>
+<div class="row" style="margin-top:20px"><button class="pri" id="vdone">I’ve confirmed it</button><button class="txt" id="vsend">Send it again</button><button class="txt" id="vout">Use a different email</button></div></div>
 <div id="pick" class="page" hidden><h1>Pick a username</h1><form class="form" id="pickf"><label for="uname">Username<input id="uname" maxlength="20" autocomplete="off" autocapitalize="none" required></label><p class="note">3 to 20 letters, numbers or underscores. Friends use it to find you. You can’t change it later, so don’t use your full name.</p><div class="row"><button class="pri">Continue</button></div></form></div>
 <div id="home">
 <h1>What’s confusing you?</h1>
@@ -174,7 +178,7 @@ let cur=null,picks={},qi=0,chat=[],past=[],tab="learn",busy=false,ctl=null,meta=
 let auth,db,user=null,mine=null,pairs=[],names={},stopPairs=null,stopChat=null,openPair=null,signup=true;
 const valid=d=>d&&["title","summary","example","mistake"].every(k=>typeof d[k]==="string")&&Array.isArray(d.steps)&&Array.isArray(d.terms)&&d.terms.every(Boolean)&&Array.isArray(d.quiz)&&d.quiz.length>0&&d.quiz.every(q=>q&&Array.isArray(q.options)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length);
 try{past=JSON.parse(localStorage.getItem("topics")||"[]").filter(valid)}catch{past=[]}
-const VIEWS=["load","auth","pick","home","wait","lesson","friends","dm","profile"];
+const VIEWS=["load","auth","verify","pick","home","wait","lesson","friends","dm","profile"];
 const stat=(t,ok)=>{$("stat").textContent=t||"";$("stat").className=ok?"ok":""};
 function view(v){for(const i of VIEWS)$(i).hidden=i!==v;$("links").hidden=!mine||v==="wait";if(v!=="dm"&&stopChat){stopChat();stopChat=openPair=null}scrollTo(0,0)}
 const MSG={signin:"Please sign in again.",verify:"Confirm your email first. Open the link we emailed you (check spam), then try again.",limit:"You’ve used today’s 20 answers. Come back tomorrow.",busy:"Clevr has used its free answers for now. Try again in a minute. If it still doesn’t work, try tomorrow.",setup:"The AI key isn’t set up yet.",
@@ -208,7 +212,7 @@ function open(d){cur=d;picks={};qi=0;chat=[];meta=d.meta||{level:level(),lang:$(
 async function ai(body,signal){await user.reload();const token=await user.getIdToken(user.emailVerified&&!ai.fresh);ai.fresh=user.emailVerified;
  const r=await fetch("/api/ask",{method:"POST",signal,headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:j.error};return j}
-function fail(e){if(e.code==="verify")sendEmailVerification(user).catch(()=>{});return e.say||why(e)}
+function fail(e){if(e.code==="verify"){$("vmail").textContent=user.email;view("verify")}return e.say||why(e)}
 $("ask").onsubmit=async e=>{e.preventDefault();const topic=$("topic").value.trim();if(!topic||busy)return;
  const m={level:level(),lang:$("lang").value},c=ctl=new AbortController();busy=true;stat("");$("err").textContent="";$("wt").textContent=`Working out ${topic}`;view("wait");
  try{const d=(await ai({kind:"explain",topic,...m},c.signal)).lesson;if(c.signal.aborted)return;
@@ -234,20 +238,29 @@ function authMode(s){hidePw();signup=s;stat("");$("ah").textContent=s?"Create yo
 $("swap").onclick=()=>authMode(!signup);
 form("authf",async()=>{const m=$("email").value.trim(),p=$("pw").value;
  if(!signup)await signInWithEmailAndPassword(auth,m,p);
- else{if(!$("age").checked)throw say("Tick the age box to continue.");const c=await createUserWithEmailAndPassword(auth,m,p);sendEmailVerification(c.user).catch(console.error)}
+ else{if(!$("age").checked)throw say("Tick the age box to continue.");const c=await createUserWithEmailAndPassword(auth,m,p);sendEmailVerification(c.user).then(waitSend,x=>{console.error(x);stat("We couldn’t send the email. Tap “Send it again”.")})}
  $("pw").value=""});
 $("forgot").onclick=act($("forgot"),async()=>{const m=$("email").value.trim();if(!m)throw say("Type your email first.");await sendPasswordResetEmail(auth,m);stat("If that email has an account, a reset link is on its way.",1)});
 form("pickf",async()=>{const name=$("uname").value.trim();if(!/^[A-Za-z0-9][A-Za-z0-9_]{2,19}$/.test(name))throw say("Use 3 to 20 letters, numbers or underscores.");
  const ref=doc(db,"usernames",name.toLowerCase());if((await getDoc(ref)).exists())throw say("That username is taken. Try another.");
- const b=writeBatch(db);b.set(ref,{uid:user.uid});b.set(doc(db,"users",user.uid),{name,bio:""});await b.commit();await enter(user);
- if(!user.emailVerified)stat("Check your email and tap the link we sent, so you can start asking.",1)});
-async function enter(u){const s=await getDoc(doc(db,"users",u.uid));if(user!==u)return;if(!s.exists()){view("pick");return}
+ const b=writeBatch(db);b.set(ref,{uid:user.uid});b.set(doc(db,"users",user.uid),{name,bio:""});await b.commit();await enter(user)});
+/* Confirm email: checks by itself, so the page moves on once the link is tapped */
+let vbusy=false,vtimer=null,startNew=false;
+function waitSend(){let n=30;clearInterval(vtimer);const b=$("vsend"),t=()=>{b.disabled=n>0;b.textContent=n>0?`Send it again (${n})`:"Send it again";if(n--<=0)clearInterval(vtimer)};t();vtimer=setInterval(t,1000)}
+async function checkEmail(){const u=user;if(vbusy||!u||$("verify").hidden)return;vbusy=true;try{await u.reload();if(user===u&&u.emailVerified){stat("");await enter(u);stat("Email confirmed.",1)}}finally{vbusy=false}}
+const quiet=()=>{if(!document.hidden)checkEmail().catch(console.error)};
+setInterval(quiet,5000);document.addEventListener("visibilitychange",quiet);
+$("vdone").onclick=act($("vdone"),async()=>{await checkEmail();if(!$("verify").hidden)throw say("Not confirmed yet. Tap the link in the email, then try again.")});
+$("vsend").onclick=async()=>{stat("");$("vsend").disabled=true;try{await sendEmailVerification(user);stat("Sent. Check your inbox and spam.",1);waitSend()}catch(x){console.error(x);stat(why(x));$("vsend").disabled=false}};
+$("vout").onclick=act($("vout"),async()=>{startNew=true;await signOut(auth)});
+async function enter(u){if(!u.emailVerified){await u.reload().catch(console.error);if(user!==u)return;if(!u.emailVerified){$("vmail").textContent=u.email;view("verify");return}}
+ const s=await getDoc(doc(db,"users",u.uid));if(user!==u)return;if(!s.exists()){view("pick");return}
  mine=s.data();$("myname").textContent=mine.name;$("bio").value=mine.bio;
  stopPairs?.();stopPairs=onSnapshot(query(collection(db,"pairs"),where("members","array-contains",u.uid)),async q=>{pairs=q.docs.map(d=>({id:d.id,...d.data()}));
   await Promise.all(pairs.map(async p=>{const o=other(p);if(!(o in names)){const n=await getDoc(doc(db,"users",o)).catch(()=>null);if(n)names[o]=n.exists()?n.data():null}}));drawFriends();
   if(openPair&&pairs.find(p=>p.id===openPair.id)?.state!=="friends")view("friends")},x=>{console.error(x);stat("Couldn’t load your friends.")});
  home()}
-function leave(){stopPairs?.();stopPairs=null;ctl?.abort();busy=false;user=mine=null;pairs=[];names={};cur=null;$("log").replaceChildren();authMode(false);view("auth")}
+function leave(){stopPairs?.();stopPairs=null;ctl?.abort();busy=false;user=mine=null;pairs=[];names={};cur=null;$("log").replaceChildren();authMode(startNew);startNew=false;view("auth")}
 
 /* Friends */
 const other=p=>p.members.find(i=>i!==user.uid),label=i=>names[i]?names[i].name:"Deleted account",pref=p=>doc(db,"pairs",p.id);
